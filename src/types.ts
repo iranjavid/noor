@@ -13,6 +13,7 @@ export interface Memorial {
   name_fa?: string;
   name_en?: string;
   aliases?: string[];
+  has_portrait?: boolean;
   age?: string | number;
   city?: string;
   province?: string;

@@ -39,7 +39,7 @@ export function hasDedicatedStar(sourceId: string) {
   return dedicated.has(sourceId);
 }
 
-/** Portraits exist only for the people remembered in the film; everyone else is shown by name. */
+/** Portraits of the people remembered in the film. */
 const PHOTOS: Record<string, string> = {
   'government-list-row-120': 'melina',
   'government-list-row-2456': 'ali',
@@ -59,8 +59,9 @@ const PHOTOS: Record<string, string> = {
   'government-list-row-2205': 'abbas',
 };
 
-/** The portrait is requested only when the card opens. */
-export function photoOf(sourceId: string) {
-  const photo = PHOTOS[sourceId];
+/** Records in the list carry `"photo":1` when `photos/<source_id>.webp` exists. The portrait is requested only when the card opens. */
+export function photoOf(person: Memorial) {
+  const id = String(person.source_id);
+  const photo = PHOTOS[id] || (person.has_portrait ? id : '');
   return photo && `${import.meta.env.BASE_URL}photos/${photo}.webp`;
 }

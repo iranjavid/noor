@@ -6,6 +6,8 @@
 
 **سایتی برای زنده نگه داشتن نام جاویدنامان**
 
+این پروژه با کمک اطلاعات و مستندات سازمان‌های حقوق بشری و منابع عمومی، برای زنده نگه داشتن یاد قربانیان بی‌گناه در ایران ساخته شده است.
+
 ### [ورود به کهکشان · Enter the galaxy](https://iranjavid.github.io/noor/)
 
 [تماشای تیزر · Watch the film](https://iranjavid.github.io/noor/teaser/) &nbsp;·&nbsp; [اینستاگرام · Instagram](https://www.instagram.com/kazemiom/)
@@ -17,6 +19,8 @@
 ## About
 
 Noor is an independent, non-commercial human rights memorial dedicated to keeping the names of Iran's Javidnaman alive. Each name is represented by a star in an interactive galaxy that anyone can explore, search and visit.
+
+The project was built with the help of information documented by human rights organisations and other public sources, to keep alive the memory of innocent victims in Iran.
 
 ## Purpose
 

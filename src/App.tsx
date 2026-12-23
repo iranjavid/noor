@@ -103,6 +103,7 @@ function normalizeRecord(value: unknown): Memorial | null {
     ...textOnlyRaw,
     id: stableId,
     source_id: stableId,
+    has_portrait: raw.photo === 1,
     source_url: profileUrl,
     name_fa: text(firstValue(raw, ['name_fa', 'nameFa', 'full_name_fa', 'persian_name', 'name'])),
     name_en: text(firstValue(raw, ['name_en', 'nameEn', 'full_name_en', 'english_name'])),
@@ -133,7 +134,7 @@ function normalizeSearch(value: string) {
 
 function Profile({ person, onClose }: { person: Memorial; onClose: () => void }) {
   const displayName = person.name_fa || person.name_en || '';
-  const photo = photoOf(String(person.source_id));
+  const photo = photoOf(person);
   return <section className={`profile-card name-only-profile${photo ? ' with-photo' : ''}`} aria-label={displayName ? `یادمان ${displayName}` : 'یادمان'}>
     <button className="close-profile" aria-label="بستن یادمان" onClick={onClose}><X size={18} /></button>
     {photo && <div className="profile-photo" key={photo}><img src={photo} alt={`تصویر ${displayName}`} width={560} height={700} decoding="async"
