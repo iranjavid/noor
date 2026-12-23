@@ -14,6 +14,10 @@ const ignoreRaycast = () => undefined;
 /** Soft clouds overlap heavily, so they are drawn on their own layer at a quarter of the resolution. */
 const CLOUD_LAYER = 1;
 const CLOUD_SCALE = 0.25;
+/** Phones in either orientation. */
+const PHONE = '(max-width: 760px), (pointer: coarse) and (max-height: 500px)';
+/** How far a finger may carry the view from the heart of the galaxy. */
+const REACH = 17;
 
 function createLightMaterial(vertexShader: string, fragmentShader: string) {
   return new THREE.ShaderMaterial({
@@ -152,7 +156,8 @@ function Finish({ compact }: { compact: boolean }) {
   </mesh>;
 }
 
-function StarField({ people, selected, onSelect, controls, galaxyRotation }: {
+function StarField({ people, selected, onSelect, controls, galaxyRotation, travel }: {
+  travel: RefObject<boolean> & { current: boolean };
   people: Memorial[];
   selected: Memorial | null;
   onSelect: (person: Memorial) => void;
@@ -160,9 +165,8 @@ function StarField({ people, selected, onSelect, controls, galaxyRotation }: {
   galaxyRotation: RefObject<THREE.Group>;
 }) {
   const { camera } = useThree();
-  const travel = useRef(false);
   const selectedIdentity = selected ? sourceIdentity(selected) : null;
-  useEffect(() => { travel.current = true; }, [selectedIdentity]);
+  useEffect(() => { travel.current = true; }, [selectedIdentity, travel]);
 
   const geometry = useMemo(() => createStarGeometry(people), [people]);
   const material = useMemo(() => new THREE.ShaderMaterial({
@@ -227,7 +231,8 @@ function StarField({ people, selected, onSelect, controls, galaxyRotation }: {
     onPointerOut={() => { document.body.style.cursor = ''; }} />;
 }
 
-function Scene({ people, selected, onSelect, onZoomChange, resetSignal, light }: {
+function Scene({ people, selected, onSelect, onZoomChange, resetSignal, light, compact }: {
+  compact: boolean;
   light: boolean;
   people: Memorial[];
   selected: Memorial | null;
@@ -235,14 +240,24 @@ function Scene({ people, selected, onSelect, onZoomChange, resetSignal, light }:
   onZoomChange: (zoomed: boolean) => void;
   resetSignal: number;
 }) {
-  const compact = useThree((state) => state.size.width < 760);
   const clock = useThree((state) => state.clock);
   const controls = useRef<any>(null);
   const galaxyRotation = useRef<THREE.Group>(null!);
   const rotationEpoch = useRef(0);
   const zoomed = useRef(false);
+  const travel = useRef(false);
 
   useFrame((state) => {
+    if (compact && controls.current) {
+      // Two fingers can move the view, but never so far that the galaxy is lost.
+      const { target: centre } = controls.current as { target: THREE.Vector3 };
+      const length = centre.length();
+      if (length > REACH) {
+        const back = centre.clone().multiplyScalar(REACH / length - 1);
+        centre.add(back);
+        state.camera.position.add(back);
+      }
+    }
     if (galaxyRotation.current) galaxyRotation.current.rotation.z = (state.clock.elapsedTime - rotationEpoch.current) * 0.0038;
     const target = controls.current?.target;
     const distance = target ? state.camera.position.distanceTo(target) : state.camera.position.length();
@@ -265,19 +280,21 @@ function Scene({ people, selected, onSelect, onZoomChange, resetSignal, light }:
     <color attach="background" args={['#010106']} />
     <group ref={galaxyRotation}>
       <GalaxyLight compact={compact} light={light} />
-      {people.length > 0 && <StarField people={people} selected={selected} onSelect={onSelect} controls={controls} galaxyRotation={galaxyRotation} />}
+      {people.length > 0 && <StarField people={people} selected={selected} onSelect={onSelect} controls={controls} galaxyRotation={galaxyRotation} travel={travel} />}
     </group>
     <OrbitControls ref={controls} makeDefault enableDamping dampingFactor={compact ? 0.1 : 0.075}
-      rotateSpeed={0.32} zoomSpeed={compact ? 0.78 : 0.92} minDistance={1.35} maxDistance={68}
-      enablePan={compact} />
+      rotateSpeed={compact ? 0.8 : 0.32} zoomSpeed={compact ? 1.35 : 0.92} minDistance={1.35} maxDistance={68}
+      enablePan={compact}
+      // On phones a touch takes over at once instead of wrestling with the automatic flight.
+      onStart={() => { if (compact) travel.current = false; }} />
     <Finish compact={compact} />
   </>;
 }
 
 function useCompactViewport() {
-  const [compact, setCompact] = useState(() => typeof window !== 'undefined' && window.matchMedia('(max-width: 760px)').matches);
+  const [compact, setCompact] = useState(() => typeof window !== 'undefined' && window.matchMedia(PHONE).matches);
   useEffect(() => {
-    const query = window.matchMedia('(max-width: 760px)');
+    const query = window.matchMedia(PHONE);
     const update = () => setCompact(query.matches);
     update();
     query.addEventListener('change', update);
@@ -294,9 +311,24 @@ export default function Galaxy({ people, selected, onSelect, onZoomChange, reset
   resetSignal: number;
 }) {
   const compact = useCompactViewport();
-  const [quality, setQuality] = useState(1);
+  // Phones that report little memory start one step lower, so the first seconds are smooth too.
+  const [quality, setQuality] = useState(() => (compact && ((navigator as { deviceMemory?: number }).deviceMemory ?? 8) <= 4 ? 0.8 : 1));
+  const floor = compact ? 0.4 : 0.6;
+  const capped = useRef<{ fps: number; quality: number } | 'yes' | null>(null);
+  const lowerQuality = (fps: number) => {
+    if (capped.current === 'yes') return;
+    const before = capped.current;
+    // Battery-saving modes hold phones at 30 frames; a softer picture would not make them faster.
+    if (compact && before && fps > 27 && fps < 32 && Math.abs(fps - before.fps) < 2) {
+      capped.current = 'yes';
+      setQuality(before.quality);
+      return;
+    }
+    capped.current = { fps, quality };
+    setQuality(Math.max(floor, quality - 0.2));
+  };
   const sharpest = Math.min(window.devicePixelRatio || 1, 1.5);
-  return <Canvas className="galaxy-canvas" flat dpr={Math.max(0.75, sharpest * quality)}
+  return <Canvas className="galaxy-canvas" flat dpr={Math.max(compact ? 0.6 : 0.75, sharpest * quality)}
     camera={{ position: [0, -10, 28], fov: 46, near: 0.1, far: 125 }}
     gl={{ antialias: false, alpha: false, stencil: false, powerPreference: compact ? 'low-power' : 'high-performance' }}
     onCreated={({ gl, raycaster }) => {
@@ -304,7 +336,7 @@ export default function Galaxy({ people, selected, onSelect, onZoomChange, reset
       raycaster.params.Points = { threshold: 0.16 };
     }}>
     {/* Slow graphics cards trade a little sharpness for smooth movement. */}
-    <PerformanceMonitor bounds={() => [48, 200]} onDecline={() => setQuality((value) => Math.max(0.6, value - 0.2))} />
-    <Suspense fallback={null}><Scene people={people} selected={selected} onSelect={onSelect} onZoomChange={onZoomChange} resetSignal={resetSignal} light={quality < 0.7} /></Suspense>
+    <PerformanceMonitor bounds={() => [48, 200]} onDecline={({ fps }) => lowerQuality(fps)} />
+    <Suspense fallback={null}><Scene people={people} selected={selected} onSelect={onSelect} onZoomChange={onZoomChange} resetSignal={resetSignal} light={quality < 0.7} compact={compact} /></Suspense>
   </Canvas>;
 }

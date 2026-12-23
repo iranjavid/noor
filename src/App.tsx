@@ -4,7 +4,8 @@ import { ADDED_PEOPLE } from './dedicated';
 import Galaxy from './Galaxy';
 import type { Memorial, SourceReference } from './types';
 
-const ARCHIVE_FILE = `${import.meta.env.BASE_URL}data/iran-massacre.json`;
+const ARCHIVE_FILE = `${import.meta.env.BASE_URL}data/names.json`;
+const PHONE = '(max-width: 760px), (pointer: coarse) and (max-height: 500px)';
 type LoadState = 'loading' | 'ready' | 'missing' | 'invalid';
 
 function recordObject(value: unknown): Record<string, unknown> | null {
@@ -149,6 +150,14 @@ export default function App() {
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState<Memorial | null>(null);
   const searchInput = useRef<HTMLInputElement>(null);
+  const [phoneNotice, setPhoneNotice] = useState(() => {
+    if (!window.matchMedia(PHONE).matches) return false;
+    try { return !sessionStorage.getItem('noor-phone-notice'); } catch { return true; }
+  });
+  const closePhoneNotice = () => {
+    try { sessionStorage.setItem('noor-phone-notice', 'seen'); } catch { /* private browsing */ }
+    setPhoneNotice(false);
+  };
 
   useEffect(() => {
     const mobile = window.matchMedia('(max-width: 760px)');
@@ -277,6 +286,15 @@ export default function App() {
     {people.length === 0 && <div className="empty-state"><span className="empty-orbit"><i /></span><div><b>{loadState === 'loading' ? 'در حال خواندن آرشیو اسامی' : 'فایل محلی آرشیو در دسترس نیست'}</b><p>تا زمان بارگذاری آرشیو، نام یا ستاره‌ای نمایش داده نمی‌شود.</p></div></div>}
 
     {selected && <div className="profile-transition"><Profile person={selected} onClose={() => setSelected(null)} /></div>}
+
+    {phoneNotice && <div className="phone-notice" role="dialog" aria-modal="true" aria-labelledby="phone-notice-title">
+      <div>
+        <h2 id="phone-notice-title">برای تجربه‌ای بهتر، نور را با کامپیوتر ببینید</h2>
+        <p>با موبایل هم می‌توانید کهکشان را بگردید:</p>
+        <ul><li>با یک انگشت بچرخانید</li><li>با دو انگشت نزدیک و دور شوید</li><li>روی هر ستاره بزنید تا نامش را ببینید</li></ul>
+        <button onClick={closePhoneNotice} autoFocus>ورود به کهکشان</button>
+      </div>
+    </div>}
 
     <footer className="bottom-bar">
       <div className="gesture-hint"><span className="drag-symbol">↔</span><span>برای چرخاندن، بکشید</span><i /><span>برای نزدیک‌شدن، پیمایش کنید</span></div>

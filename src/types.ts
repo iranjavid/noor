@@ -5,7 +5,7 @@ export interface SourceReference {
   url: string;
 }
 
-/** Normalized text-only record from The Iran Massacre names archive. */
+/** Normalized text-only record from the names archive. */
 export interface Memorial {
   id: string | number;
   source_id: string | number;
