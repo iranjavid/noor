@@ -31,3 +31,9 @@
 .phone-notice button{width:100%;height:48px;border:0;border-radius:10px;background:#f4d28a;color:#1b1408;font:500 15px 'Vazirmatn',sans-serif;cursor:pointer}
 @keyframes notice-in{from{opacity:0}to{opacity:1}}
 @media(max-width:760px),(pointer:coarse) and (max-height:500px){html,body{overscroll-behavior:none;touch-action:pan-y}.topbar,.bottom-bar{pointer-events:none}.topbar>*{pointer-events:auto}.search-box input{font-size:16px}}
+
+/* Portrait of the people remembered in the film. The frame keeps its size while the picture loads. */
+.profile-photo{width:min(272px,calc((100svh - 300px)*.8));margin:26px auto 0;padding:4px;border-radius:12px;background:linear-gradient(160deg,#fff0c4,#d99a45 30%,#7c4a1a 52%,#eebb68 75%,#fff0c4);box-shadow:0 0 44px rgba(244,190,110,.2)}
+.profile-photo img{display:block;width:100%;height:auto;aspect-ratio:4/5;object-fit:cover;border-radius:9px;background:#0d1424}
+.with-photo .profile-content{min-height:0;padding:16px 20px 20px}
+@media(max-width:760px){.profile-photo{width:min(240px,calc((100svh - 330px)*.8));margin-top:18px}.with-photo .profile-content{padding:10px 16px 14px}}

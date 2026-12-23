@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowDownLeft, Instagram, RotateCcw, Search, X } from 'lucide-react';
-import { ADDED_PEOPLE } from './dedicated';
+import { ADDED_PEOPLE, photoOf } from './dedicated';
 import Galaxy from './Galaxy';
 import type { Memorial, SourceReference } from './types';
 
@@ -133,8 +133,11 @@ function normalizeSearch(value: string) {
 
 function Profile({ person, onClose }: { person: Memorial; onClose: () => void }) {
   const displayName = person.name_fa || person.name_en || '';
-  return <section className="profile-card name-only-profile" aria-label={displayName ? `یادمان ${displayName}` : 'یادمان'}>
+  const photo = photoOf(String(person.source_id));
+  return <section className={`profile-card name-only-profile${photo ? ' with-photo' : ''}`} aria-label={displayName ? `یادمان ${displayName}` : 'یادمان'}>
     <button className="close-profile" aria-label="بستن یادمان" onClick={onClose}><X size={18} /></button>
+    {photo && <div className="profile-photo" key={photo}><img src={photo} alt={`تصویر ${displayName}`} width={560} height={700} decoding="async"
+      onError={(event) => { event.currentTarget.parentElement!.style.display = 'none'; }} /></div>}
     <div className="profile-content">
       {displayName && <h2>{displayName}</h2>}
     </div>

@@ -38,3 +38,29 @@ const dedicated = new Set([...ADDED_PEOPLE.map((person) => String(person.source_
 export function hasDedicatedStar(sourceId: string) {
   return dedicated.has(sourceId);
 }
+
+/** Portraits exist only for the people remembered in the film; everyone else is shown by name. */
+const PHOTOS: Record<string, string> = {
+  'government-list-row-120': 'melina',
+  'government-list-row-2456': 'ali',
+  'noor-azarnoosh-khorasani': 'azar',
+  'noor-kian-pirfalak': 'kian',
+  'government-list-row-2241': 'javad',
+  'noor-raham-barjasteh': 'raham',
+  'government-list-row-2944': 'taha',
+  'noor-nika-shakarami': 'nika',
+  'noor-diana-bahadori': 'diana',
+  'government-list-row-11': 'sepehr',
+  'noor-shiva-ali-javid': 'javid',
+  'noor-hadis-najafi': 'hadis',
+  'noor-mahsa-amini': 'mahsa',
+  'noor-alireza-sepahi': 'alireza',
+  'noor-mehran-samak': 'samak',
+  'government-list-row-2205': 'abbas',
+};
+
+/** The portrait is requested only when the card opens. */
+export function photoOf(sourceId: string) {
+  const photo = PHOTOS[sourceId];
+  return photo && `${import.meta.env.BASE_URL}photos/${photo}.webp`;
+}
